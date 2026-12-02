@@ -1,43 +1,86 @@
+
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
-    public GameObject enemyPrefab;
-    public Transform player;
+    [SerializeField] private GameObject enemyPrefab;
+    [SerializeField] private float spawnInterval = 3f;
+    [SerializeField] private float spawnDistance = 7f;
 
-    public float spawnInterval = 1f;
-    public float spawnDistance = 12f;
+    private Transform player;
+    private PlayerLevelSystem levelSystem;
+    private float timer;
 
-    private float spawnTimer;
+    private void Start()
+    {
+        GameObject playerObject = GameObject.Find("Player");
+
+        if (playerObject != null)
+        {
+            player = playerObject.transform;
+            levelSystem = playerObject.GetComponent<PlayerLevelSystem>();
+        }
+        else
+        {
+            Debug.LogError("EnemySpawner: Player não encontrado!");
+        }
+    }
 
     private void Update()
     {
-        spawnTimer -= Time.deltaTime;
+        if (player == null || enemyPrefab == null)
+            return;
 
-        if (spawnTimer <= 0f)
+        timer += Time.deltaTime;
+
+        if (timer >= spawnInterval)
         {
             SpawnEnemy();
-
-            spawnTimer = spawnInterval;
+            timer = 0f;
         }
     }
 
     private void SpawnEnemy()
     {
-        if (player == null || enemyPrefab == null)
-            return;
+        Vector2 direction = Random.insideUnitCircle.normalized;
 
-        Vector2 randomDirection = Random.insideUnitCircle.normalized;
+        if (direction == Vector2.zero)
+            direction = Vector2.up;
 
-        Vector3 spawnPosition = player.position;
+        Vector2 spawnPosition =
+            (Vector2)player.position + direction * spawnDistance;
 
-        spawnPosition.x += randomDirection.x * spawnDistance;
-        spawnPosition.z += randomDirection.y * spawnDistance;
-
-        Instantiate(
+        GameObject enemy = Instantiate(
             enemyPrefab,
             spawnPosition,
             Quaternion.identity
         );
+
+        if (levelSystem != null)
+        {
+            int levelUps = levelSystem.CurrentLevel - 1;
+
+            EnemyHealth health = enemy.GetComponent<EnemyHealth>();
+            EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+
+            for (int i = 0; i < levelUps; i++)
+            {
+                if (health != null)
+                    health.LevelUp();
+
+                if (movement != null)
+                    movement.LevelUp();
+            }
+        }
+
+        if (EscortMission.CurrentNPC != null)
+        {
+            EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
+
+            if (movement != null)
+            {
+                movement.SetTarget(EscortMission.CurrentNPC);
+            }
+        }
     }
 }

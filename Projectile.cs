@@ -1,36 +1,54 @@
+
 using UnityEngine;
 
 public class Projectile : MonoBehaviour
 {
-    public float speed = 12f;
-    public int damage = 2;
-    public float lifetime = 5f;
+    [SerializeField] private float speed = 8f;
+    [SerializeField] private float lifetime = 3f;
+    [SerializeField] private int damage = 1;
 
-    private Vector3 direction;
-
-    public void SetDirection(Vector3 newDirection)
+    public void SetDamage(int newDamage)
     {
-        direction = newDirection.normalized;
+    damage = newDamage;
     }
 
-    private void Start()
+    private Transform target;
+
+    public void SetTarget(Transform newTarget)
     {
-        Destroy(gameObject, lifetime);
+        target = newTarget;
     }
 
     private void Update()
     {
-        transform.position += direction * speed * Time.deltaTime;
+        if (target == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Vector2 direction =
+            ((Vector2)target.position - (Vector2)transform.position).normalized;
+
+        transform.position +=
+            (Vector3)(direction * speed * Time.deltaTime);
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void OnTriggerEnter2D(Collider2D other)
     {
-        Enemy enemy = other.GetComponent<Enemy>();
+        if (!other.CompareTag("Enemy"))
+            return;
 
-        if (enemy != null)
-        {
-            enemy.TakeDamage(damage);
-            Destroy(gameObject);
-        }
+        EnemyHealth health = other.GetComponent<EnemyHealth>();
+
+        if (health != null)
+            health.TakeDamage(damage);
+
+        Destroy(gameObject);
+    }
+
+    private void Awake()
+    {
+        Destroy(gameObject, lifetime);
     }
 }
